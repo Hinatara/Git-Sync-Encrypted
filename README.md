@@ -1,6 +1,6 @@
 # Git Sync Encrypted
 
-![Git Sync Encrypted logo](logo.png)
+![Git Sync Encrypted logo](Logo.png)
 
 > Đồng bộ vault Obsidian qua repo GitHub **riêng của bạn**, nhưng toàn bộ nội dung file được **mã hóa đầu-cuối** trước khi rời máy.
 > Fork của [Git Sync](https://github.com/livan116/github-valut-sync) (Livan Kumar, MIT) — giữ nguyên toàn bộ tính năng đồng bộ gốc, thêm lớp mã hóa lên trên.
