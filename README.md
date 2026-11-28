@@ -2,10 +2,229 @@
 
 ![Git Sync Encrypted logo](Logo.png)
 
+[English](#english) | [Tiếng Việt](#tiếng-việt)
+
+---
+
+<a name="english"></a>
+## English
+
+> Sync your Obsidian vault through **your own private** GitHub repo — with every file's contents **end-to-end encrypted** before it leaves your device.
+> Fork of [Git Sync](https://github.com/livan116/github-valut-sync) (Livan Kumar, MIT) — keeps all the original sync features, adds an encryption layer on top.
+
+### How it differs from the original
+
+| | Git Sync (original) | Git Sync Encrypted (this fork) |
+|---|---|---|
+| File contents on GitHub | Plain text, anyone with repo access can read them | AES-256-GCM encrypted; the repo only holds blobs starting with `GSENC1` |
+| Who can read the vault | Anyone with repo access | Only approved devices (each with its own key) can decrypt |
+| Adding a new device | Sign in to GitHub and done | A new device must be **approved on an existing device** before it can decrypt |
+| Lost / compromised device | Revoke the GitHub token | Revoke the device + **rotate the encryption key** (DEK) — new files are encrypted with the new key |
+| Forgotten password | Sign in to GitHub again | Lose everything if you lose the **recovery key** too — nobody can help, not even the author |
+
+### How encryption works (summary)
+
+- Each vault has one master key, the **DEK** (random AES-256). Every file is encrypted with the DEK before it goes to GitHub.
+- **AES-256-GCM**: each file gets its own random 96-bit nonce, never reused with the same key; changing a single byte is detected and decryption is refused. The file path is bound into the AAD, so a renamed file cannot have its contents swapped.
+- **Per-device keys**: every device generates its own ECDH P-256 keypair. The private key lives only in that device's `data.json` (never synced). The DEK is wrapped separately for each device and stored in the repo at `.enc/devices/<device-id>.json`.
+- **New device**: registers as pending (`.enc/devices/pending/<device-id>.json`); an existing device approves it in Settings, and only then can the new device unwrap its DEK.
+- **Recovery key**: the DEK itself, shown **exactly once** when encryption is turned on. Write it on paper or keep it on a USB stick — never store it inside the vault. Losing the recovery key + forgetting the passphrase = permanent data loss.
+- **Passphrase (optional)**: wraps the DEK with a password (PBKDF2) so you can unlock a new device when no old device is around.
+- **Smart sync**: before fetching, the plugin compares the remote HEAD with the local HEAD — if they match, nothing is downloaded. Only files whose blob SHA changed are decrypted; only files whose content changed are encrypted and staged.
+- **Conflicts**: encrypted files cannot be merged line by line. When two devices edit the same file, a modal shows both decrypted versions and you pick one side — the other side is **lost for good**.
+
+### Limitations to know before using
+
+- **File names and folder structure are NOT encrypted** — only file contents are. Anyone who can see the repo still sees which files you have, just not what's inside them.
+- Large binary files (images, videos) are encrypted in full as well; performance with large files has not been measured yet.
+- Turning encryption on for the first time re-encrypts the whole vault — **back up the plaintext vault to a zip file first**, and use a **new repo** for the encrypted vault; don't push into the old repo that still holds plaintext.
+
+---
+
+## Installation
+
+Install on **every device** you want to sync.
+
+### Option A — BRAT (recommended)
+
+1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) from Community Plugins.
+2. Open BRAT settings → **Add Beta Plugin**, paste: `https://github.com/Hinatara/Git-Sync-Encrypted`
+3. Enable **Git Sync Encrypted** in Settings → Community plugins.
+
+### Option B — Manual install
+
+1. Download `main.js`, `manifest.json`, `styles.css` from [this repo](https://github.com/Hinatara/Git-Sync-Encrypted) (they live in the repo root).
+2. Create the folder `YourVault/.obsidian/plugins/git-sync-encrypted/` and copy the 3 files into it.
+3. In Obsidian → Settings → Community plugins → turn off Restricted Mode if needed, then enable the plugin.
+
+> The plugin id is `git-sync-encrypted`, different from the original (`git-obsi-sync`), so both can be installed side by side. Don't enable both on the same vault.
+
+---
+
+## Getting started — Connect GitHub
+
+Do this on **every device**, using the **same GitHub account**.
+
+1. Open **Settings → Git Sync Encrypted**.
+2. Click **Connect GitHub**; the browser opens, enter the 8-character code shown in Obsidian, then click **Authorize**.
+3. **First device**: the plugin creates a private repo `obsidian-<vault-name>` and pushes all files to it.
+4. **Other devices**: create an **empty vault with the same name** as on the first device, then repeat the steps above — the plugin will clone the repo.
+
+## Enable encryption (once, on the first device)
+
+1. **Back up the plaintext vault to a zip file first.** There is no easy way back if you lose the key.
+2. Settings → Git Sync Encrypted → **Encryption** section → turn on **Enable encryption**.
+3. The plugin shows the **recovery key — write it down right away**, it only appears once. Set a passphrase too if you want (recommended).
+4. From now on, everything pushed to GitHub is encrypted. On GitHub you will see files starting with `GSENC1`.
+
+## Add a new device (once encryption is on)
+
+1. The new device connects to GitHub and clones the repo as usual — at this point it only sees ciphertext and cannot read anything yet.
+2. On the new device, Settings → Encryption → **Register this device**: the device writes a pending-approval file to the repo.
+3. On an **old device**, Settings → Encryption → **Pending devices** list → click **Approve**. The new device downloads the DEK wrapped just for it and decrypts the vault.
+4. The new device can also unlock with the **passphrase** or **recovery key** if you set/saved them earlier.
+
+## Revoke a device / rotate keys
+
+- **Lost device or suspected leak**: Settings → Encryption → device list → **Revoke** that device, then click **Rotate DEK**. From then on, new files are encrypted with the new key and the revoked device cannot open them. Note: files the device already downloaded before revocation remain readable to it — there is no way to take them back.
+- **Rotating the key without entering the passphrase**: the old passphrase envelope is dropped (the new DEK cannot be re-wrapped without the password), and you must set a new passphrase. The UI warns about this during rotation.
+
+---
+
+## Daily sync
+
+| Event | What happens |
+|---|---|
+| Save / edit a file | Commit + push 3 seconds after you stop typing |
+| Open Obsidian | Pull the latest changes (fetches only if the remote HEAD changed) |
+| Close Obsidian | Push any remaining pending changes |
+| Two devices edit the same file | Conflict modal appears, pick one side to keep |
+
+Status bar, bottom right: `✓ MultiSync` means fully synced, `⚠ Conflict` means a conflict needs your decision, `✗ Sync Error` means a network or sign-in problem.
+
+---
+
+## Other settings
+
+| Setting | Default | Description |
+|---|---|---|
+| Auto-sync | On | Sync automatically when files change |
+| Sync debounce | 3000 ms | How long to wait after the last keystroke before pushing |
+| Excluded patterns | see below | Files/folders that are never synced |
+
+Never synced by default: `.obsidian/workspace`, `.obsidian/workspace.json`, `.obsidian/plugins/*/data.json`, `.enc-shadow` (the internal encrypted tree). Add one pattern per line, `*` supported.
+
+---
+
+## v1.0.0 status
+
+- TypeScript: 0 errors. Build: `main.js` 277.9 KB.
+- Crypto tests: **11/11 pass** (encrypt→decrypt round-trip, 1-byte tampering refused, wrong path refused, fresh nonce every time, DEK wrap/unwrap with passphrase and device keys, recovery key round-trip).
+- End-to-end sync tests on a test vault + local git remote: **8/8 pass** (device 1 encrypts → pushes; device 2 approves → decrypts to a match; editing one file decrypts only that file; equal HEADs mean 0 fetch requests; revoke + key rotation blocks the old device; recovery with the recovery key; unlock with passphrase; unencrypted mode still behaves like the original).
+- **Not yet tested inside real Obsidian** (real DataAdapter, WebCrypto on Android WebView, real UI) and no real-vault migration test yet. Try it on a test vault first, back up the plaintext, then apply it to your main vault.
+- **Own OAuth App**: the v1.0.0 release is built with this project's own GitHub OAuth App (Device Flow). To build from source with your own app, see [Build from source](#build-from-source).
+
+## Troubleshooting
+
+- **"Device code expired"**: the 8-character code expires after 15 minutes, click Connect GitHub again.
+- **"Access denied"**: you clicked Cancel on the GitHub page, connect again.
+- **Sync shows `✗ Sync Error`**: check the network, open Settings to see if you are still signed in; if the token expired, reconnect.
+- **New device sees no files**: check that you signed in with the same GitHub account, that the vault name on the new device matches, and (if encryption is on) that the new device has been approved.
+- **Forgot the passphrase + lost the recovery key**: there is no recovery. The data on GitHub is still there but undecryptable. That is the price of end-to-end encryption — save the recovery key on paper from the start.
+- **You see a `.git` folder in the vault**: Obsidian hides it by default. If it still shows, go to Settings → Files & Links → Excluded files and add `.git`.
+- **"Failed to load plugin" on mobile**: download the 3 files of the latest release again, delete the old plugin folder and copy them in again.
+
+## FAQ
+
+**Is my data private?**
+Yes, in two layers: the GitHub repo is private, and the file contents are also encrypted — even GitHub cannot read the contents (only the file names).
+
+**Can the plugin author read my notes?**
+No. The plugin runs entirely on your device, talks straight to your GitHub account, and goes through no middleman server. The encryption keys never leave your devices either (except in per-device-wrapped form).
+
+**What if two devices edit the same file while offline?**
+When both come online, the plugin shows a conflict modal with both decrypted versions and you pick one side to keep.
+
+**Can I use it together with Obsidian Sync?**
+Better not — two sync mechanisms at once will fight each other.
+
+**How much can a GitHub repo hold?**
+GitHub's soft limit is 1 GB per repo. Markdown vaults are usually under 100 MB, even encrypted (encryption only adds a little overhead).
+
+**Can I read my notes directly on GitHub?**
+Yes with the original. With an encrypted vault, GitHub only shows ciphertext — to read it you need Obsidian on an approved device.
+
+---
+
+## Build from source
+
+Only needed if you want to change the code or build it yourself.
+
+```bash
+git clone https://github.com/Hinatara/Git-Sync-Encrypted.git
+cd Git-Sync-Encrypted
+npm install
+```
+
+### Your own OAuth App (recommended when publishing)
+
+1. Go to [github.com/settings/developers](https://github.com/settings/developers) → **OAuth Apps** → **New OAuth App**.
+2. Application name: `Git Sync Encrypted`, Homepage URL: `https://github.com/Hinatara/Git-Sync-Encrypted`, Authorization callback URL: `https://obsidian.md` (Device Flow does not use the callback, fill it in to complete the form).
+3. Copy the **Client ID**, create a `.env` file from `.env.example` and set `CLIENT_ID=Ov23li...`.
+4. The build embeds the Client ID into `main.js`. Without it, the build warns and falls back to the original author's Client ID.
+5. **Don't** create a Client Secret — Device Flow doesn't need one, and a secret must never be embedded in plugin code.
+
+### Build and test
+
+```bash
+npm run build            # production build -> main.js
+npm run dev              # watch mode, rebuilds on every save
+npx tsc --noEmit         # type check
+npm run test:crypto      # crypto tests (11 tests)
+npm run test:integration # end-to-end sync tests, local git remote (8 tests)
+```
+
+Code added on top of the original: `src/crypto/` (AES-256-GCM, DEK, passphrase, ECDH device keys, recovery key — WebCrypto only, no `obsidian` import), `src/sync/mirror.ts` (SHA-based encrypt/decrypt mirror), `src/sync/device-keys.ts` (first-device setup, approve/revoke, DEK rotation).
+
+### Notes for contributors
+
+- Don't use `require('fs')` — always go through the fs-adapter so it runs on mobile.
+- Always pull before pushing.
+- Don't rely on Node globals (`Buffer`, `process`) at runtime — mobile doesn't have them. `Buffer` is polyfilled from `src/buffer-shim.ts`.
+- Always use Obsidian's `requestUrl` for HTTP, never `fetch`/`axios`.
+- Don't store the GitHub token anywhere except `this.saveData()`.
+- The DEK only lives in memory while running; never write it in plaintext to disk or to the repo.
+- Release: tag exactly the version in `manifest.json` (no `v` prefix) and add it to `versions.json`.
+
+---
+
+## Privacy & network
+
+The plugin only talks to GitHub, only to do what you asked:
+
+| Destination | Purpose |
+|---|---|
+| `github.com/login/device/code`, `github.com/login/oauth/access_token` | Device Flow sign-in |
+| `api.github.com` | Get username, check/create the private repo |
+| `github.com/<you>/<repo>.git` (HTTPS) | Git fetch / push / clone the vault |
+
+No analytics, no telemetry, no third-party servers. The GitHub token only lives in the plugin's `data.json` on each device. To revoke it: GitHub → Settings → Applications → Authorized OAuth Apps → **Revoke**.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE). Forked from [Git Sync](https://github.com/livan116/github-valut-sync) by Livan Kumar (MIT, Copyright 2026 Livan Kumar); the original copyright and license are kept intact.
+
+---
+
+<a name="tiếng-việt"></a>
+## Tiếng Việt
+
 > Đồng bộ vault Obsidian qua repo GitHub **riêng của bạn**, nhưng toàn bộ nội dung file được **mã hóa đầu-cuối** trước khi rời máy.
 > Fork của [Git Sync](https://github.com/livan116/github-valut-sync) (Livan Kumar, MIT) — giữ nguyên toàn bộ tính năng đồng bộ gốc, thêm lớp mã hóa lên trên.
 
-## Khác gì bản gốc?
+### Khác gì bản gốc?
 
 | | Git Sync (gốc) | Git Sync Encrypted (bản này) |
 |---|---|---|
@@ -15,7 +234,7 @@
 | Mất máy / bị lộ máy | Thu hồi token GitHub | Thu hồi máy + **xoay khóa mã hóa** (DEK) — file mới mã bằng khóa mới |
 | Quên mật khẩu | Đăng nhập lại GitHub | Mất luôn dữ liệu nếu mất cả **recovery key** — không ai cứu được, kể cả tác giả |
 
-## Cách mã hóa hoạt động (tóm tắt)
+### Cách mã hóa hoạt động (tóm tắt)
 
 - Mỗi vault có một khóa chính **DEK** (AES-256, sinh ngẫu nhiên). Mọi file trong vault được mã hóa bằng DEK trước khi đưa lên GitHub.
 - Thuật toán **AES-256-GCM**: mỗi file dùng nonce 96-bit ngẫu nhiên riêng, không bao giờ dùng lại nonce với cùng một khóa; dữ liệu bị sửa 1 byte cũng bị phát hiện và từ chối giải mã. Đường dẫn file được đưa vào AAD nên file đổi tên không thể tráo nội dung.
@@ -115,7 +334,7 @@ Mặc định không đồng bộ: `.obsidian/workspace`, `.obsidian/workspace.j
 - Test mã hóa: **11/11 pass** (mã→giải đúng, sửa 1 byte bị từ chối, sai đường dẫn bị từ chối, nonce khác nhau mỗi lần, wrap/unwrap DEK bằng passphrase và device key, recovery key tròn).
 - Test đồng bộ end-to-end trên vault thử + remote git local: **8/8 pass** (máy 1 mã hóa → push; máy 2 duyệt → giải mã khớp; sửa 1 file chỉ giải mã đúng file đó; HEAD bằng nhau thì 0 request fetch; thu hồi + xoay khóa chặn được máy cũ; khôi phục bằng recovery key; mở bằng passphrase; chế độ không mã hóa vẫn chạy như bản gốc).
 - **Chưa test trong Obsidian thật** (DataAdapter thật, WebCrypto trên WebView Android, UI thật) và chưa test di chuyển vault thật sang mã hóa. Hãy thử trên vault thử trước, backup bản rõ rồi mới áp dụng cho vault chính.
-- **Chưa có OAuth App riêng**: bản build hiện dùng tạm OAuth App của tác giả gốc (build sẽ cảnh báo `CLIENT_ID is not set`). Muốn phát hành chính thức thì tạo GitHub OAuth App riêng và build lại với `CLIENT_ID` của mình — xem [Build từ source](#build-từ-source).
+- **OAuth App riêng**: bản release v1.0.0 được build với GitHub OAuth App riêng của dự án (Device Flow). Muốn tự build với app của mình, xem [Build từ source](#build-từ-source).
 
 ## Xử lý sự cố
 
