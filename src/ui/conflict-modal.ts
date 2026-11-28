@@ -40,6 +40,21 @@ export class ConflictModal extends Modal {
       cls: "conflict-filepath",
     });
 
+    // Encrypted files cannot be merged line-by-line: both versions below were
+    // decrypted in memory only, and picking one side DESTROYS the other
+    // side's changes in this file. Say so plainly before the user chooses.
+    if (conflict.encrypted) {
+      const warn = contentEl.createEl("p", {
+        cls: "git-sync-conflict-warning",
+      });
+      warn.textContent =
+        "⚠ Encrypted file — it cannot be merged line by line. " +
+        "Both versions below were decrypted in memory only for you to read. " +
+        "Choosing one side keeps it whole and PERMANENTLY DISCARDS the other " +
+        "side's changes to this file. Copy anything you need from the losing " +
+        "side into a note before choosing.";
+    }
+
     // Diff summary
     const diffEl = contentEl.createEl("pre", { cls: "git-sync-conflict-diff" });
     diffEl.textContent = diffSummary(conflict);

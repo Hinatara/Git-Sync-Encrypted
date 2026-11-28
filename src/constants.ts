@@ -14,3 +14,11 @@ export const SYNC_DEBOUNCE_MS  = 3000;
 export const SYNC_ON_OPEN      = true;
 export const SYNC_ON_CLOSE     = true;
 export const DEFAULT_BRANCH    = "main";
+
+/** Encrypted shadow tree: lives inside the vault, holds ciphertext + .git. */
+export const SHADOW_DIR        = ".enc-shadow";
+/** Device envelopes live here, relative to the SHADOW tree root. */
+export const ENC_DIR           = ".enc";
+export const ENC_DEVICES_DIR   = ".enc/devices";
+export const ENC_PENDING_DIR   = ".enc/devices/pending";
+export const ENC_PASSPHRASE_FILE = ".enc/devices/passphrase.json";

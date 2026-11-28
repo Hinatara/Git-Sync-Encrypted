@@ -1,533 +1,208 @@
-# Git Sync
+# Git Sync Encrypted
 
-> Sync your Obsidian vault across every device using your own **free private GitHub repo**.  
-> No subscription. No cloud fees. Works on desktop (Windows / macOS / Linux) and mobile (iOS / Android).
+> Đồng bộ vault Obsidian qua repo GitHub **riêng của bạn**, nhưng toàn bộ nội dung file được **mã hóa đầu-cuối** trước khi rời máy.
+> Fork của [Git Sync](https://github.com/livan116/github-valut-sync) (Livan Kumar, MIT) — giữ nguyên toàn bộ tính năng đồng bộ gốc, thêm lớp mã hóa lên trên.
 
-Git Sync saves your notes to a private repository in your own GitHub account and keeps every device you use in step with it. You don't need to know Git: install the plugin, sign in to GitHub once, and it handles the rest.
+## Khác gì bản gốc?
 
-## Quick Start
-
-1. [Install the plugin](#installation) from Community Plugins.
-2. [Connect your GitHub account](#getting-started--connect-github) in the plugin settings. This takes one approval click in your browser.
-3. The plugin creates a private repo named after your vault and uploads your notes.
-4. To use the same notes on another device, [create an empty vault with the same name there](#adding-another-device-laptop-phone-tablet) and connect the same account.
-
-Want to build the plugin from source or contribute? See [Build from Source](#build-from-source) near the end of this file.
-
----
-
-## How It Works
-
-```
-Your GitHub Account
-        │
-        ├── obsidian-personal-notes  ← Vault 1 (all your devices sync here)
-        ├── obsidian-work-notes      ← Vault 2 (separate repo, same account)
-        └── obsidian-research        ← Vault 3 (separate repo, same account)
-
-Desktop  ──┐
-Mobile   ──┼──▶  obsidian-personal-notes  (same private GitHub repo)
-Laptop   ──┘
-```
-
-1. You connect your GitHub account once (in-browser, one approval click).
-2. The plugin auto-creates a **private repo** named after your vault.
-3. Every file save is automatically committed and pushed in the background.
-4. Every device pulls the latest changes when Obsidian opens.
-5. Conflicts are detected and shown with a side-by-side UI to resolve.
-
----
-
-## Features
-
-- **Works on all devices** — desktop and mobile via isomorphic-git (pure JS, no native binary)
-- **One GitHub account, multiple vaults** — each vault gets its own private repo
-- **Auto-sync** — changes push silently in the background after a short debounce
-- **Pull on open** — always up-to-date when you open Obsidian
-- **Conflict resolution UI** — side-by-side view when two devices edit the same file
-- **Zero cost** — uses your own free GitHub repos, no server involved
-- **No data leaves your account** — all files go into your own private GitHub repo
-
----
-## Requirements
-
-- Obsidian **1.0.0** or later
-- A **free GitHub account** — [sign up at github.com](https://github.com/join) if you don't have one
-- Internet access for sync (offline edits are queued and synced when back online)
-
----
-
-## Installation
-
-Install the plugin on **every device** you want to sync, using any one of these methods.
-
-### Option A — Community Plugins (recommended, desktop and mobile)
-
-1. In Obsidian, open **Settings** → **Community plugins**. Turn off **Restricted Mode** if prompted.
-2. Click **Browse** and search for **Git Sync**.
-3. Click **Install**, then **Enable**.
-
-### Option B — BRAT (install from the GitHub repo)
-
-Use this to install straight from the GitHub repo instead of the Community Plugins listing.
-
-1. Install the [BRAT plugin](https://github.com/TfTHacker/obsidian42-brat) from Community Plugins.
-2. Open BRAT settings → **Add Beta Plugin**
-3. Paste the repo URL: `https://github.com/livan116/github-valut-sync`
-4. Click **Add Plugin** — BRAT installs it automatically.
-5. Turn **Git Sync** on under **Settings** → **Community plugins**.
-
-### Option C — Manual install from a release
-
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/livan116/github-valut-sync/releases/latest).
-2. Create the plugin folder inside your vault:
-   ```
-   YourVault/.obsidian/plugins/git-obsi-sync/
-   ```
-3. Copy the three files into that folder.
-4. Open Obsidian → **Settings** → **Community plugins**, turn off **Restricted Mode** if prompted, then turn the plugin **ON**.
-
----
-
-## Getting Started — Connect GitHub
-
-> Do this on **every device** where you want sync. Use the **same GitHub account** each time.
-
-### Step 1 — Open Plugin Settings
-
-Go to **Settings** → **Git Sync** (scroll down in the left sidebar under Community Plugins).
-
-### Step 2 — Click "Connect GitHub"
-
-You will see a screen like this:
-
-```
-┌─────────────────────────────────────────┐
-│  Open this URL in your browser:         │
-│  https://github.com/login/device        │
-│                                         │
-│           AB12-CD34                     │
-│                                         │
-│  Waiting for approval in browser…       │
-└─────────────────────────────────────────┘
-```
-
-Your browser will open automatically. If it doesn't, copy the URL manually.
-
-### Step 3 — Enter the Code in Your Browser
-
-1. The GitHub page asks: **"Enter the code shown in your app"**
-2. Type in the 8-character code (e.g. `AB12-CD34`)
-3. Click **Continue**
-4. Review what access the plugin requests: **private repos** (to create and sync your vault repo)
-5. Click **Authorize**
-
-### Step 4 — Done
-
-Back in Obsidian you'll see:
-
-```
-Connected as @your-github-username. Vault syncing started!
-```
-
-The plugin will:
-- **First device**: Create a new private repo named `obsidian-<your-vault-name>` and push all your files.
-- **Additional devices**: Detect the existing repo and clone it automatically.
-
-### Adding Another Device (laptop, phone, tablet)
-
-The plugin picks the GitHub repo from the **vault name** (`obsidian-<vault-name>`, lowercased, with every run of characters other than letters and digits replaced by a single `-`). It does not link devices in any other way. So a second device must open a vault with the same name as the first one.
-
-On the new device:
-
-1. **Create a new, empty vault** in Obsidian with the **same name** as the vault on your first device. Do **not** copy the vault folder over.
-2. **Install the plugin** in that vault (see [Installation](#installation)). It's the same on every device, including mobile.
-3. Open **Settings** → **Git Sync** and follow Steps 1–3 above, using the **same GitHub account**.
-4. The plugin finds `obsidian-<vault-name>` on your account and clones it into the vault. Wait for the `Cloned repo: <you>/obsidian-<vault-name>` notice.
-
-Repeat for each additional device. Each device logs in on its own (the token in `data.json` is never synced).
-
-To confirm two devices use the same repo, compare the `github.com/<you>/obsidian-…` line shown in **Settings → Git Sync** on each device. Names that differ only by case, spaces, or punctuation (`My Notes` / `my-notes`) map to the **same** repo; a different word maps to a different repo and starts a separate sync.
-
-> **Why an empty vault?** The clone fails with a `CheckoutConflictError` if the vault already holds a file at the same path as a file in the repo, even when the contents are identical. Your files are left untouched and no sync starts. If the new device already has notes you want to keep, move them out of the vault, connect, then copy them back once the clone has finished. Copying back a file that already exists in the repo overwrites the repo's version on the next sync, so merge those by hand first.
-
----
-## Using the Plugin
-
-### Automatic Sync
-
-Once connected, the plugin runs silently in the background:
-
-| Event | What happens |
-|---|---|
-| You save / edit a file | Changes are committed and pushed after 3 seconds of inactivity |
-| You open Obsidian | Latest changes are pulled from GitHub |
-| You close Obsidian | Any pending changes are flushed and pushed |
-| Two devices edit same file | Conflict modal appears next time you open Obsidian |
-
-### Status Bar
-
-The bottom-right corner shows the current sync state:
-
-| Indicator | Meaning |
-|---|---|
-| `✓ MultiSync` | All good, fully synced |
-| `↓ Syncing…` | Pulling from GitHub |
-| `↑ Syncing…` | Pushing to GitHub |
-| `⚠ Conflict` | Two devices edited the same file — action needed |
-| `✗ Sync Error` | Network or auth issue — hover for detail |
-
-Click the status bar item to trigger an **immediate manual sync** at any time.
-
-### Manual Sync
-
-- Click the status bar item, **or**
-- Open the Command Palette (`Ctrl/Cmd + P`) → search **"MultiSync: Sync vault now"**
-
----
-
-## Resolving Conflicts
-
-A conflict happens when the **same file** is edited on two devices before either has synced.
-
-When the plugin detects a conflict, a modal appears automatically:
-
-```
-┌──────────────────────────────────────────────────┐
-│  Sync Conflict (1 / 2)                           │
-│  File: notes/daily/2025-06-01.md                 │
-│                                                  │
-│  Changed lines:                                  │
-│  Line 4:                                         │
-│    - meeting at 3pm                              │
-│    + meeting at 4pm                              │
-│                                                  │
-│  YOUR VERSION        │  REMOTE VERSION           │
-│  ──────────────────  │  ─────────────────        │
-│  # June 1            │  # June 1                 │
-│  meeting at 3pm      │  meeting at 4pm           │
-│                                                  │
-│  [Keep Mine]  [Keep Theirs]  [Open in Editor]    │
-└──────────────────────────────────────────────────┘
-```
-
-| Button | Action |
-|---|---|
-| **Keep Mine** | Use the version from this device, discard remote changes |
-| **Keep Theirs** | Use the remote version, discard local changes |
-| **Open in Editor** | Close modal, open the file — edit it manually, then sync again |
-
-Until every conflicted file is resolved, nothing is pushed and auto-sync stays paused (the status bar shows `⚠ Conflict`; click it to reopen the modal — the pending conflict survives an Obsidian restart). Once the last file is resolved, the merge is committed and pushed.
-
-> While a conflict is pending, the vault copy of a conflicted file contains Git conflict markers (`<<<<<<<`). Resolve through the modal rather than syncing by hand.
-
----
-
-## Multiple Vaults
-
-Each vault gets its **own separate repo** automatically. There's nothing extra to configure.
-
-```
-Vault: "Personal Notes"   →  github.com/you/obsidian-personal-notes
-Vault: "Work"             →  github.com/you/obsidian-work
-Vault: "Research"         →  github.com/you/obsidian-research
-```
-
-On each device:
-1. Open the vault in Obsidian. On a new device, first create an **empty** vault with the same name as the original — see [Adding Another Device](#adding-another-device-laptop-phone-tablet).
-2. Go to **Settings → Git Sync** → connect your GitHub account.
-3. The plugin derives the repo name from the open vault's name and connects to that repo automatically.
-
----
-
-## Settings Reference
-
-| Setting | Default | Description |
+| | Git Sync (gốc) | Git Sync Encrypted (bản này) |
 |---|---|---|
-| **Auto-sync** | On | Automatically sync on file changes |
-| **Sync debounce** | 3000 ms | How long to wait after your last keystroke before syncing |
-| **Excluded patterns** | See below | Files/folders that will never be synced |
+| Nội dung file trên GitHub | Chữ rõ, ai vào repo cũng đọc được | Mã hóa AES-256-GCM, trên repo chỉ thấy đống mã bắt đầu bằng `GSENC1` |
+| Ai đọc được vault | Bất kỳ ai có quyền xem repo | Chỉ máy đã được duyệt (có key riêng) mới giải mã được |
+| Thêm máy mới | Đăng nhập GitHub là xong | Máy mới phải **được duyệt trên một máy cũ** rồi mới giải mã được |
+| Mất máy / bị lộ máy | Thu hồi token GitHub | Thu hồi máy + **xoay khóa mã hóa** (DEK) — file mới mã bằng khóa mới |
+| Quên mật khẩu | Đăng nhập lại GitHub | Mất luôn dữ liệu nếu mất cả **recovery key** — không ai cứu được, kể cả tác giả |
 
-### Default Excluded Patterns
+## Cách mã hóa hoạt động (tóm tắt)
 
-```
-.obsidian/workspace
-.obsidian/workspace.json
-.obsidian/plugins/*/data.json
-```
+- Mỗi vault có một khóa chính **DEK** (AES-256, sinh ngẫu nhiên). Mọi file trong vault được mã hóa bằng DEK trước khi đưa lên GitHub.
+- Thuật toán **AES-256-GCM**: mỗi file dùng nonce 96-bit ngẫu nhiên riêng, không bao giờ dùng lại nonce với cùng một khóa; dữ liệu bị sửa 1 byte cũng bị phát hiện và từ chối giải mã. Đường dẫn file được đưa vào AAD nên file đổi tên không thể tráo nội dung.
+- **Key riêng từng máy**: mỗi máy tự sinh cặp khóa ECDH P-256. Khóa riêng chỉ nằm trong `data.json` của máy đó (không đồng bộ). DEK được bọc riêng cho từng máy, đặt trong repo tại `.enc/devices/<device-id>.json`.
+- **Máy mới**: đăng ký chờ duyệt (file `.enc/devices/pending/<device-id>.json`), một máy cũ duyệt trong Settings thì máy mới mới bọc được DEK về.
+- **Recovery key**: chính là DEK, hiển thị **một lần duy nhất** lúc bật mã hóa. Ghi ra giấy hoặc cất USB, đừng lưu trong vault. Mất recovery key + quên passphrase = mất dữ liệu vĩnh viễn.
+- **Passphrase (tùy chọn)**: bọc thêm DEK bằng mật khẩu (PBKDF2) để mở khóa trên máy mới khi không có máy cũ bên cạnh.
+- **Sync thông minh**: trước khi fetch, plugin so remote HEAD với local HEAD — bằng nhau thì không tải gì. Chỉ giải mã file nào có blob SHA đổi, chỉ mã hóa + stage file nào đổi nội dung.
+- **Xung đột**: file mã hóa không merge từng dòng được. Khi 2 máy sửa cùng 1 file, modal hiện cả 2 bản đã giải mã để bạn chọn giữ một bên — bên còn lại **mất hẳn**.
 
-These are excluded because they change frequently, are device-specific, and don't need to be shared.
+### Giới hạn cần biết trước khi dùng
 
-To add more exclusions, open **Settings → Git Sync → Excluded patterns** and add one pattern per line. Wildcards (`*`) are supported.
-
-Example — exclude all files in a `Private` folder:
-```
-Private/*
-```
-
----
-## Troubleshooting
-
-### "Device code expired"
-The 8-character code has a 15-minute expiry. Click **Connect GitHub** again to get a fresh code.
-
-### "Access denied"
-You clicked **Cancel** on the GitHub authorization page. Click **Connect GitHub** to try again.
-
-### Sync shows `✗ Sync Error`
-1. Check your internet connection.
-2. Open **Settings → Git Sync** — if disconnected, click **Connect GitHub** to re-authenticate.
-3. GitHub tokens occasionally expire — reconnecting issues a fresh token.
-
-### Files not appearing on second device
-1. Make sure you connected the **same GitHub account** on both devices.
-2. Check the status bar on both devices — both should show `✓ MultiSync`.
-3. Trigger a manual sync on the device that has the new files (`Ctrl/Cmd + P` → "Sync vault now").
-4. Open **Settings → Git Sync** on both devices and compare the `github.com/<you>/obsidian-…` line. If they differ, the vault names don't match — see [Adding Another Device](#adding-another-device-laptop-phone-tablet).
-
-### "Connection failed: Your local changes to the following files would be overwritten by checkout"
-This is a `CheckoutConflictError`. The new device's vault already contains files at the same paths as files in the repo, so the first clone was refused. Move those notes out of the vault (or use a new empty vault with the same name), then connect again. If the settings page already shows you as connected, click **Disconnect** first, then **Connect GitHub**.
-
-### Mobile — "Cannot sync"
-- Ensure your mobile device has an internet connection.
-- The plugin uses Obsidian's built-in HTTP layer so it does not need special mobile permissions.
-- If syncing fails on mobile, try disconnecting and reconnecting your GitHub account.
-- "Failed to load plugin" on iOS/Android means you have a build from before the Buffer fix — update to **1.0.3** or later.
-- Install from the **latest GitHub release** (`main.js`, `manifest.json`, `styles.css`). If the plugin reports an older version than the release, delete the plugin folder and reinstall.
-
-### `.git` folder visible in vault
-The `.git` folder is hidden in Obsidian by default. If you see it, go to  
-**Settings → Files & Links → Excluded files** and add `.git`.
----
-
-## FAQ
-
-**Q: Is my data private?**  
-A: Yes. The plugin creates a **private** GitHub repo. Only your GitHub account can access it.
-
-**Q: Does the plugin developer see my notes?**  
-A: No. The plugin runs entirely on your device and connects directly to your own GitHub account. There is no intermediate server.
-
-**Q: What happens if I edit the same file on two offline devices?**  
-A: When both devices come online, the plugin detects the conflict and shows you the resolution modal.
-
-**Q: Can I use this with an existing vault that already has files?**  
-A: On the **first** device, yes: on first connection the plugin pushes all your existing files to the new GitHub repo. On **additional** devices, start from an empty vault with the same name instead — see [Adding Another Device](#adding-another-device-laptop-phone-tablet).
-
-**Q: Does this work with Obsidian's built-in sync?**  
-A: It's designed to replace, not complement, Obsidian Sync. Using both at once is not recommended as they may conflict.
-
-**Q: What is the storage limit?**  
-A: GitHub repos have a soft limit of 1 GB per repo. A typical Obsidian vault of markdown files is well under 100 MB.
-
-**Q: Can I view my notes on GitHub directly?**  
-A: Yes — GitHub renders Markdown files beautifully. Browse your private repo at `github.com/your-github-username/obsidian-<vaultname>`.
-
-**Q: Why does the plugin need the `repo` OAuth scope?**  
-A: The `repo` scope is the minimum required to create and push to **private** repositories. Without it GitHub only allows access to public repos.
+- **Tên file và cấu trúc thư mục KHÔNG mã hóa** — chỉ nội dung file được mã hóa. Ai xem repo vẫn thấy bạn có file nào, chỉ không đọc được bên trong.
+- File nhị phân lớn (ảnh, video) cũng bị mã hóa toàn bộ; chưa đo hiệu năng với file lớn.
+- Bật mã hóa lần đầu sẽ mã hóa lại toàn bộ vault — **backup vault bản rõ ra file zip trước**, và dùng **repo mới** cho vault đã mã hóa, đừng đẩy chung repo cũ đang chứa bản rõ.
 
 ---
 
-## Network Use & Disclosure
+## Cài đặt
 
-Git Sync makes network requests **only** to GitHub, and only to do what you ask:
+Cài trên **mọi máy** muốn đồng bộ.
 
-| Destination | Purpose |
+### Cách A — BRAT (khuyên dùng)
+
+1. Cài [BRAT](https://github.com/TfTHacker/obsidian42-brat) từ Community Plugins.
+2. Mở BRAT settings → **Add Beta Plugin**, dán: `https://github.com/Hinatara/Git-Sync-Encrypted`
+3. Bật plugin **Git Sync Encrypted** trong Settings → Community plugins.
+
+### Cách B — Cài tay
+
+1. Tải `main.js`, `manifest.json`, `styles.css` từ [repo này](https://github.com/Hinatara/Git-Sync-Encrypted) (nằm ở thư mục gốc của repo).
+2. Tạo thư mục `YourVault/.obsidian/plugins/git-sync-encrypted/` và copy 3 file vào.
+3. Obsidian → Settings → Community plugins → tắt Restricted Mode nếu cần, bật plugin lên.
+
+> Plugin id là `git-sync-encrypted`, khác với bản gốc (`git-obsi-sync`) nên cài song song được. Đừng bật cả hai trên cùng một vault.
+
+---
+
+## Bắt đầu — Kết nối GitHub
+
+Làm trên **mọi máy**, dùng **cùng một tài khoản GitHub**.
+
+1. Mở **Settings → Git Sync Encrypted**.
+2. Bấm **Connect GitHub**, trình duyệt mở ra, nhập mã 8 ký tự hiện trong Obsidian rồi bấm **Authorize**.
+3. **Máy đầu tiên**: plugin tạo repo riêng tư `obsidian-<tên-vault>` và đẩy toàn bộ file lên.
+4. **Máy khác**: tạo vault **trống, trùng tên** với máy đầu rồi làm lại các bước trên, plugin sẽ clone repo về.
+
+## Bật mã hóa (chỉ làm 1 lần, trên máy đầu tiên)
+
+1. **Backup vault bản rõ ra file zip trước đã.** Không có bước quay lại dễ dàng nếu mất key.
+2. Settings → Git Sync Encrypted → mục **Encryption** → bật **Enable encryption**.
+3. Plugin hiện **recovery key — ghi lại ngay**, nó chỉ hiện một lần. Đặt thêm passphrase nếu muốn (khuyên đặt).
+4. Từ lúc này, mọi file đẩy lên GitHub đều ở dạng mã hóa. Trên GitHub bạn sẽ thấy file bắt đầu bằng `GSENC1`.
+
+## Thêm máy mới (khi đã bật mã hóa)
+
+1. Máy mới kết nối GitHub và clone repo như bình thường — lúc này nó chỉ thấy file mã, chưa đọc được.
+2. Trên máy mới, Settings → Encryption → **Register this device**: máy mới ghi file chờ duyệt lên repo.
+3. Trên **máy cũ**, Settings → Encryption → danh sách **Pending devices** → bấm **Approve**. Máy mới tải được DEK bọc riêng cho nó và giải mã vault.
+4. Máy mới cũng có thể mở khóa bằng **passphrase** hoặc **recovery key** nếu bạn đã đặt/lưu chúng từ trước.
+
+## Thu hồi máy / xoay khóa
+
+- **Mất máy hoặc nghi lộ máy**: Settings → Encryption → danh sách thiết bị → **Revoke** máy đó, rồi bấm **Rotate DEK**. Từ đó mọi file mới mã bằng khóa mới, máy bị thu hồi không mở được file mới. Lưu ý: file nào máy đó đã tải về trước khi thu hồi thì nó vẫn đọc được — không có cách nào thu lại được.
+- **Xoay khóa mà không nhập passphrase**: phong bì passphrase cũ bị xóa (không thể bọc lại DEK mới nếu không có mật khẩu), bạn phải đặt lại passphrase mới. UI sẽ cảnh báo rõ lúc xoay.
+
+---
+
+## Đồng bộ hằng ngày
+
+| Sự kiện | Chuyện gì xảy ra |
 |---|---|
-| `github.com/login/device/code` and `github.com/login/oauth/access_token` | GitHub Device Flow login (shows you a code, then waits for you to approve it) |
-| `api.github.com` | Read your username, check whether the vault repo exists, and create it (private) |
-| `github.com/<you>/<repo>.git` (HTTPS) | Git fetch / push / clone of your vault's files |
+| Lưu / sửa file | Commit + push sau 3 giây không gõ nữa |
+| Mở Obsidian | Kéo thay đổi mới nhất về (nếu remote HEAD đổi mới fetch) |
+| Đóng Obsidian | Đẩy nốt thay đổi còn pending |
+| 2 máy sửa cùng 1 file | Hiện modal xung đột, chọn giữ một bên |
 
-No analytics, telemetry, or third-party servers are used. The plugin reads the list of files in your vault in order to sync them.
-
----
-
-## Privacy & Security
-
-- Your GitHub **access token** is stored only in Obsidian's local plugin data folder (`.obsidian/plugins/git-obsi-sync/data.json`) on each device. It never leaves your device except to communicate directly with GitHub's API.
-- The plugin requests only the **`repo` scope** — the minimum required to create and access private repositories.
-- To revoke access at any time: GitHub → Settings → Applications → Authorized OAuth Apps → **Revoke**.
+Thanh trạng thái góc phải dưới: `✓ MultiSync` là đã đồng bộ xong, `⚠ Conflict` là có xung đột cần xử lý, `✗ Sync Error` là lỗi mạng hoặc đăng nhập.
 
 ---
 
-## Build from Source
+## Cài đặt khác
 
-> Only needed if you want to modify or build the plugin yourself. To just use it, see [Installation](#installation).
-
-### Prerequisites
-
-| Tool | Version | Install |
+| Cài đặt | Mặc định | Mô tả |
 |---|---|---|
-| Node.js | 20.12+ | https://nodejs.org |
-| npm | 9+ | Bundled with Node.js |
-| Git | any | https://git-scm.com |
+| Auto-sync | Bật | Tự đồng bộ khi file đổi |
+| Sync debounce | 3000 ms | Chờ bao lâu sau lần gõ cuối mới đẩy |
+| Excluded patterns | xem dưới | File/thư mục không bao giờ đồng bộ |
 
-### Clone the Repository
+Mặc định không đồng bộ: `.obsidian/workspace`, `.obsidian/workspace.json`, `.obsidian/plugins/*/data.json`, `.enc-shadow` (cây mã hóa nội bộ). Thêm pattern mỗi dòng một cái, hỗ trợ `*`.
+
+---
+
+## Trạng thái v1.0.0
+
+- TypeScript: 0 lỗi. Build: `main.js` 277.9 KB.
+- Test mã hóa: **11/11 pass** (mã→giải đúng, sửa 1 byte bị từ chối, sai đường dẫn bị từ chối, nonce khác nhau mỗi lần, wrap/unwrap DEK bằng passphrase và device key, recovery key tròn).
+- Test đồng bộ end-to-end trên vault thử + remote git local: **8/8 pass** (máy 1 mã hóa → push; máy 2 duyệt → giải mã khớp; sửa 1 file chỉ giải mã đúng file đó; HEAD bằng nhau thì 0 request fetch; thu hồi + xoay khóa chặn được máy cũ; khôi phục bằng recovery key; mở bằng passphrase; chế độ không mã hóa vẫn chạy như bản gốc).
+- **Chưa test trong Obsidian thật** (DataAdapter thật, WebCrypto trên WebView Android, UI thật) và chưa test di chuyển vault thật sang mã hóa. Hãy thử trên vault thử trước, backup bản rõ rồi mới áp dụng cho vault chính.
+- **Chưa có OAuth App riêng**: bản build hiện dùng tạm OAuth App của tác giả gốc (build sẽ cảnh báo `CLIENT_ID is not set`). Muốn phát hành chính thức thì tạo GitHub OAuth App riêng và build lại với `CLIENT_ID` của mình — xem [Build từ source](#build-từ-source).
+
+## Xử lý sự cố
+
+- **"Device code expired"**: mã 8 ký tự hết hạn sau 15 phút, bấm Connect GitHub lại.
+- **"Access denied"**: bạn đã bấm Cancel ở trang GitHub, kết nối lại.
+- **Sync báo `✗ Sync Error`**: kiểm tra mạng, mở Settings xem còn đăng nhập không, token hết hạn thì kết nối lại.
+- **Máy mới không thấy file**: kiểm tra đã đăng nhập cùng tài khoản GitHub chưa, vault trên máy mới có trùng tên không, và (nếu đã bật mã hóa) máy mới đã được duyệt chưa.
+- **Quên passphrase + mất recovery key**: không có cách khôi phục. Dữ liệu trên GitHub vẫn còn nhưng không giải mã được. Đây là cái giá của mã hóa đầu-cuối — hãy lưu recovery key ra giấy ngay từ đầu.
+- **Thấy thư mục `.git` trong vault**: Obsidian mặc định ẩn nó. Nếu vẫn thấy, vào Settings → Files & Links → Excluded files, thêm `.git`.
+- **"Failed to load plugin" trên điện thoại**: tải lại đúng 3 file của bản mới nhất, xóa thư mục plugin cũ rồi copy lại.
+
+## Câu hỏi thường gặp
+
+**Dữ liệu của tôi có riêng tư không?**
+Có, ở hai lớp: repo GitHub là riêng tư, và nội dung file còn được mã hóa — kể cả GitHub cũng không đọc được nội dung (chỉ thấy tên file).
+
+**Tác giả plugin có đọc được ghi chú của tôi không?**
+Không. Plugin chạy hoàn toàn trên máy bạn, nối thẳng tới tài khoản GitHub của bạn, không qua máy chủ trung gian. Khóa mã hóa cũng không rời khỏi máy bạn (trừ dạng đã bọc cho từng máy).
+
+**Sửa cùng 1 file trên 2 máy offline thì sao?**
+Khi cả hai lên mạng, plugin hiện modal xung đột với cả 2 bản đã giải mã, bạn chọn giữ một bên.
+
+**Dùng chung với Obsidian Sync được không?**
+Không nên — hai cơ chế đồng bộ cùng lúc sẽ đánh nhau.
+
+**Repo GitHub chứa được bao nhiêu?**
+GitHub giới hạn mềm 1 GB/repo. Vault markdown thường dưới 100 MB, kể cả đã mã hóa (mã hóa chỉ tăng kích thước một chút).
+
+**Xem ghi chú trực tiếp trên GitHub được không?**
+Được với bản gốc. Với bản đã mã hóa thì trên GitHub chỉ thấy nội dung mã — muốn đọc phải mở bằng Obsidian trên máy đã duyệt.
+
+---
+
+## Build từ source
+
+Chỉ cần khi bạn muốn sửa code hoặc tự build.
 
 ```bash
-git clone https://github.com/livan116/github-valut-sync.git
-cd github-valut-sync
-```
-
-### Install Dependencies
-
-```bash
+git clone https://github.com/Hinatara/Git-Sync-Encrypted.git
+cd Git-Sync-Encrypted
 npm install
 ```
 
-This installs:
-- `isomorphic-git` — pure-JS git engine (works on mobile, no native binaries)
-- `esbuild` — fast bundler
-- `typescript` — type checker
-- `obsidian` — type definitions only (not bundled)
+### OAuth App riêng (nên làm khi phát hành)
 
-### Register a GitHub OAuth App
+1. Vào [github.com/settings/developers](https://github.com/settings/developers) → **OAuth Apps** → **New OAuth App**.
+2. Application name: `Git Sync Encrypted`, Homepage URL: `https://github.com/Hinatara/Git-Sync-Encrypted`, Authorization callback URL: `https://obsidian.md` (Device Flow không dùng callback, điền cho đủ form).
+3. Copy **Client ID**, tạo file `.env` từ `.env.example` rồi điền `CLIENT_ID=Ov23li...`.
+4. Build sẽ nhúng Client ID vào `main.js`. Không có nó, build cảnh báo và dùng tạm Client ID của tác giả gốc.
+5. **Đừng** tạo Client Secret — Device Flow không cần, và secret không bao giờ được nhúng vào code plugin.
 
-You need to register a free OAuth App so users can log in with their GitHub account.
-This is done **once** — the `client_id` is then baked into the plugin code.
-
-1. Go to [github.com/settings/developers](https://github.com/settings/developers)
-2. Click **OAuth Apps** → **New OAuth App**
-3. Fill in the form:
-
-   | Field | Value |
-   |---|---|
-   | Application name | `GitHub Vault Sync` |
-   | Homepage URL | `https://github.com/livan116/github-valut-sync` |
-   | Authorization callback URL | `https://obsidian.md` *(placeholder — Device Flow doesn't use this)* |
-
-4. Click **Register application**
-5. Copy the **Client ID** (looks like `Ov23li...`)
-6. Copy `.env.example` to `.env` and set your Client ID:
-   ```
-   CLIENT_ID=Ov23liYOUR_ACTUAL_ID
-   ```
-
-   The build reads `CLIENT_ID` from `.env` (or a real environment variable / CI secret, which wins) and bakes it into `main.js`. If it is missing, the build prints a warning and falls back to the original author's public Client ID — **set your own if you are distributing a fork.**
-
-> **Do not** generate a Client Secret — Device Flow doesn't need it and secrets must never be embedded in plugin code.
-
-### Build the Plugin
+### Build và test
 
 ```bash
-# Development build (watch mode — rebuilds on every save)
-npm run dev
-
-# Production build (minified, no source maps)
-npm run build
+npm run build            # build production -> main.js
+npm run dev              # watch mode, build lại mỗi lần lưu
+npx tsc --noEmit         # kiểm tra kiểu
+npm run test:crypto      # test mã hóa (11 test)
+npm run test:integration # test đồng bộ end-to-end, remote git local (8 test)
 ```
 
-Both commands output a single `main.js` file in the project root.
+Cấu trúc code thêm so với bản gốc: `src/crypto/` (AES-256-GCM, DEK, passphrase, ECDH device key, recovery key — chỉ WebCrypto, không import `obsidian`), `src/sync/mirror.ts` (mirror mã hóa/giải mã theo SHA), `src/sync/device-keys.ts` (setup máy đầu, duyệt/thu hồi, xoay DEK).
 
-**Watch mode** (`npm run dev`) keeps running and rebuilds automatically as you edit source files. Leave it running while you test in Obsidian.
+### Ghi chú cho người đóng góp
 
-### Project Structure
-
-```
-github-valut-sync/
-├── src/
-│   ├── buffer-shim.ts            # Installs global Buffer on mobile (no Node.js there)
-│   ├── main.ts                   # Plugin entry point — wires everything together
-│   ├── types.ts                  # All TypeScript interfaces & types
-│   ├── constants.ts              # App-wide constants (CLIENT_ID injected here at build)
-│   ├── auth/
-│   │   └── github-device.ts      # GitHub OAuth Device Flow (no server needed)
-│   ├── github/
-│   │   └── api.ts                # GitHub REST API wrapper (create repo, get user)
-│   ├── sync/
-│   │   ├── fs-adapter.ts         # Bridges Obsidian DataAdapter → isomorphic-git fs
-│   │   ├── git-sync.ts           # Core git operations: init / clone / pull / push
-│   │   ├── queue.ts              # Debounced sync queue with mutex (no race conditions)
-│   │   └── conflict.ts           # Conflict diff summary helper
-│   └── ui/
-│       ├── settings-tab.ts       # Plugin settings page
-│       ├── conflict-modal.ts     # Side-by-side conflict resolution modal
-│       └── status-bar.ts         # Live sync indicator in the status bar
-├── .env                          # Local secrets — git-ignored, never committed
-├── .env.example                  # Template — copy to .env and fill in CLIENT_ID
-├── manifest.json                 # Obsidian plugin manifest
-├── styles.css                    # All plugin styling (no inline styles)
-├── package.json
-├── tsconfig.json
-├── esbuild.config.mjs
-└── main.js                       # Built output (git-ignored, generated by build)
-```
-
-### Test Your Build in Obsidian
-
-Copy `main.js`, `manifest.json` and `styles.css` into `YourVault/.obsidian/plugins/git-obsi-sync/`, then enable the plugin under **Settings → Community plugins**.
-
-You can symlink the project directory directly into your vault's plugins folder so the built `main.js` is picked up automatically after each build:
-
-```bash
-# Windows (run as Administrator)
-mklink /D "C:\path\to\vault\.obsidian\plugins\git-obsi-sync" "C:\path\to\github-valut-sync"
-
-# macOS / Linux
-ln -s /path/to/github-valut-sync /path/to/vault/.obsidian/plugins/git-obsi-sync
-```
-
-### Build Problems
-
-### Build fails with "Cannot find module 'obsidian'"
-Run `npm install` to install devDependencies. The `obsidian` package provides types only.
-
-### Build warns "CLIENT_ID is not set"
-Copy `.env.example` to `.env` and fill in your GitHub OAuth App Client ID.
-
-### TypeScript errors after pulling
-Run `npm install` — a dependency may have been added. Then re-run `npm run build`.
+- Không dùng `require('fs')` — luôn qua fs-adapter để chạy được trên mobile.
+- Luôn pull trước khi push.
+- Không dựa vào global của Node (`Buffer`, `process`) lúc chạy — mobile không có. `Buffer` được polyfill từ `src/buffer-shim.ts`.
+- Luôn dùng `requestUrl` của Obsidian cho HTTP, không dùng `fetch`/`axios`.
+- Không lưu token GitHub ở đâu khác ngoài `this.saveData()`.
+- DEK chỉ nằm trong bộ nhớ lúc chạy, không bao giờ ghi bản rõ ra đĩa hay lên repo.
+- Release: tag đúng version trong `manifest.json` (không có tiền tố `v`) và thêm vào `versions.json`.
 
 ---
 
-## Architecture Notes (for Contributors)
+## Quyền riêng tư & mạng
 
-| Concern | Solution | Why |
-|---|---|---|
-| Auth | GitHub OAuth Device Flow | No server or callback URL needed |
-| Storage | User's own private GitHub repo | Free, private, version-controlled |
-| Sync engine | isomorphic-git (pure JS) | Works on iOS/Android — no native binaries |
-| File system | Custom adapter wrapping DataAdapter | Obsidian's API works on all platforms |
-| HTTP | Obsidian's `requestUrl` API | Bypasses CORS, works on mobile |
+Plugin chỉ nối tới GitHub, chỉ để làm việc bạn yêu cầu:
 
-**Key constraints:**
-- Never use `require('fs')` — always use the `fs-adapter` so mobile works.
-- Always pull before push — enforced in `git-sync.ts::sync()`.
-- Never rely on a Node global (`Buffer`, `process`) at runtime — mobile has none. `Buffer` is polyfilled by `src/buffer-shim.ts` (keep it the first import in `main.ts`); `process.env.CLIENT_ID` is replaced at build time by esbuild.
-- Release by tagging exactly the `manifest.json` version (no `v` prefix) and adding it to `versions.json`; the release workflow rejects mismatches.
-- Always use `requestUrl` from obsidian for HTTP — never `fetch` or `axios`.
-- Never store the GitHub token anywhere other than `this.saveData()`.
+| Đích đến | Mục đích |
+|---|---|
+| `github.com/login/device/code`, `github.com/login/oauth/access_token` | Đăng nhập Device Flow |
+| `api.github.com` | Lấy username, kiểm tra/tạo repo riêng tư |
+| `github.com/<bạn>/<repo>.git` (HTTPS) | Git fetch / push / clone vault |
+
+Không analytics, không telemetry, không máy chủ thứ ba. Token GitHub chỉ nằm trong `data.json` của plugin trên từng máy. Muốn thu hồi: GitHub → Settings → Applications → Authorized OAuth Apps → **Revoke**.
 
 ---
 
-## Contributing
+## Giấy phép
 
-Pull requests welcome!
-
-```bash
-# 1. Fork and clone
-git clone https://github.com/livan116/github-valut-sync.git
-cd github-valut-sync
-
-# 2. Install deps
-npm install
-
-# 3. Copy .env.example to .env and set your CLIENT_ID
-cp .env.example .env
-
-# 4. Start watch mode
-npm run dev
-
-# 5. Symlink into your test vault (see Test Your Build in Obsidian above)
-# 6. Make your changes — Obsidian hot-reloads the plugin automatically
-# 7. Run a type check before submitting
-npx tsc --noEmit
-```
-
-For bugs and feature requests, open an [issue](https://github.com/livan116/github-valut-sync/issues).
-
----
----
-
-## License
-
+MIT — xem [LICENSE](LICENSE). Fork từ [Git Sync](https://github.com/livan116/github-valut-sync) của Livan Kumar (MIT, Copyright 2026 Livan Kumar); copyright và giấy phép gốc được giữ nguyên.

@@ -1,11 +1,13 @@
 {
-  "name": "obsidian-multisync",
-  "version": "1.0.5",
-  "description": "Sync Obsidian vaults across devices via GitHub",
+  "name": "obsidian-git-sync-encrypted",
+  "version": "1.0.0",
+  "description": "Fork of Git Sync with end-to-end encryption (AES-256-GCM), per-device keys and smart incremental sync",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "node esbuild.config.mjs production"
+    "build": "node esbuild.config.mjs production",
+    "test:crypto": "node_modules/.bin/esbuild test/crypto.test.ts --bundle --platform=node --format=esm --outfile=/tmp/crypto.test.bundle.mjs --log-level=error && node /tmp/crypto.test.bundle.mjs",
+    "test:integration": "node_modules/.bin/esbuild test/integration.test.ts --bundle --platform=node --format=cjs --outfile=/tmp/integration.test.bundle.cjs --alias:obsidian=./test/obsidian-stub.ts --define:__CLIENT_ID__='\"test\"' --log-level=error && node /tmp/integration.test.bundle.cjs"
   },
   "dependencies": {
     "buffer": "^6.0.3",
