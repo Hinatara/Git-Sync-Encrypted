@@ -373,8 +373,7 @@ export class MultiSyncSettingsTab extends PluginSettingTab {
       );
 
     // Registered devices (loaded async — the shadow tree is the source).
-    const devicesHeading = containerEl.createDiv();
-    devicesHeading.createEl("h3", { text: "Registered devices" });
+    new Setting(containerEl).setName("Registered devices").setHeading();
     const devicesEl = containerEl.createDiv();
     void this.plugin.listRegisteredDevices().then((devices) => {
       if (!devicesEl.isConnected) return;
@@ -414,8 +413,7 @@ export class MultiSyncSettingsTab extends PluginSettingTab {
     });
 
     // Pending approvals.
-    const pendingHeading = containerEl.createDiv();
-    pendingHeading.createEl("h3", { text: "Devices waiting for approval" });
+    new Setting(containerEl).setName("Devices waiting for approval").setHeading();
     const pendingEl = containerEl.createDiv();
     void this.plugin.listPendingDevices().then((pending) => {
       if (!pendingEl.isConnected) return;

@@ -55,7 +55,7 @@ export function isGitInternalPath(path: string): boolean {
 }
 
 function subtle(): SubtleCrypto {
-  const c = globalThis.crypto;
+  const c = crypto;
   if (!c || !c.subtle) {
     throw new Error("WebCrypto (crypto.subtle) is not available in this environment");
   }

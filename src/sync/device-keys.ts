@@ -124,7 +124,7 @@ export async function publicKeyFromPrivateJwk(
     );
   }
   const pubJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y };
-  return globalThis.crypto.subtle.importKey(
+  return crypto.subtle.importKey(
     "jwk",
     pubJwk,
     { name: "ECDH", namedCurve: "P-256" },
@@ -144,7 +144,7 @@ export async function wrapDEKForOwnDevice(
 
 /** Export a bare public CryptoKey as base64url SPKI (like exportDevicePublicKey). */
 export async function exportPublicKeyB64(publicKey: CryptoKey): Promise<string> {
-  const spki = await globalThis.crypto.subtle.exportKey("spki", publicKey);
+  const spki = await crypto.subtle.exportKey("spki", publicKey);
   return encodeB64Url(new Uint8Array(spki));
 }
 
@@ -217,7 +217,7 @@ export async function createPassphraseEnvelope(
 ): Promise<PassphraseEnvelope> {
   if (!passphrase) throw new Error("createPassphraseEnvelope: passphrase is empty");
   const salt = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(salt);
+  crypto.getRandomValues(salt);
   const key = await deriveKeyFromPassphrase(passphrase, salt);
   return {
     version: 1,

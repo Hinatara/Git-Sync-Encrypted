@@ -1,7 +1,7 @@
 /**
  * Git Sync Encrypted — crypto module.
  *
- * Standalone: WebCrypto only (globalThis.crypto.subtle). No import of
+ * Standalone: WebCrypto only (crypto.subtle). No import of
  * "obsidian" and no import of any other plugin file, so it can be tested
  * directly with Node (v19+ exposes WebCrypto globally).
  *
@@ -93,7 +93,7 @@ export function decodeB64Url(str: string): Uint8Array<ArrayBuffer> {
 /* ------------------------------------------------------------------ */
 
 function subtle(): SubtleCrypto {
-  const c = globalThis.crypto;
+  const c = crypto;
   if (!c || !c.subtle) {
     throw new Error("WebCrypto (crypto.subtle) is not available in this environment");
   }
@@ -102,7 +102,7 @@ function subtle(): SubtleCrypto {
 
 function randomBytes(len: number): Uint8Array<ArrayBuffer> {
   const buf = new Uint8Array(len);
-  globalThis.crypto.getRandomValues(buf);
+  crypto.getRandomValues(buf);
   return buf;
 }
 
