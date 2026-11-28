@@ -426,6 +426,50 @@ async function main(): Promise<void> {
       const blob2 = gitIn(base, ["--git-dir", "remote3.git", "show", "main:notes/y.md"], "buffer") as Buffer;
       assert(blob2.slice(0, 6).toString("utf8") === "GSENC1", "edited file must also be ciphertext on the remote");
     });
+    await test("(j) HỒI QUY 28/11 (phần 2): sync lại sau lần sync lỗi — state cũ không được để sót plaintext", async () => {
+      // Y hệt điện thoại của Lê: lần sync đầu đã chạy xong bước mirror
+      // (state đã lưu, shadow đã có ciphertext) rồi mới chết ở bước commit
+      // vì .enc-shadow/.git chưa tồn tại. Lần sync sau clone remote về sẽ
+      // ghi đè shadow bằng plaintext — nếu không reset state, mirror sẽ
+      // tưởng file "không đổi" và bỏ qua, đẩy plaintext lên remote.
+      const vault0b = path.join(base, "vault0b");
+      fs.mkdirSync(vault0b, { recursive: true });
+      gitIn(base, ["init", "--bare", "-b", "main", "remote4.git"]);
+      writeVaultFile(vault0b, "notes/z.md", "# Ghi chú Z\nNội dung gốc.\n");
+      const gsPlainB = new GitSync(
+        new NodeDataAdapter(vault0b) as never,
+        vault0b,
+        "dummy-token",
+        "dummy-user",
+        "dummy-repo",
+        { remoteUrl: `${server.url}/remote4.git` }
+      );
+      await gsPlainB.initAndPush(["notes/z.md"]);
+      const setup0b = await setupFirstDevice("Máy 0b");
+      const ctx0b = new TestCtx(setup0b.identity.deviceId, setup0b.identity.devicePrivateKeyJwk);
+      ctx0b.dek = setup0b.dek;
+      ctx0b.wrappedDEK = setup0b.wrappedDEK;
+      const gs0b = new GitSync(
+        new NodeDataAdapter(vault0b) as never,
+        vault0b,
+        "dummy-token",
+        "dummy-user",
+        "dummy-repo",
+        { remoteUrl: `${server.url}/remote4.git`, encryption: ctx0b.context() }
+      );
+      await gs0b.saveDeviceEnvelope(envelopeForIdentity(setup0b.identity, setup0b.wrappedDEK));
+      // Mô phỏng lần sync đầu chết giữa chừng: mirror đã chạy (state + shadow
+      // ciphertext đã có) nhưng chưa có .git trong shadow.
+      const enc = await gs0b.encryptVaultToShadow(walkVaultFiles(vault0b), true);
+      assert(enc.changed.length === 1, "mirror must encrypt the file, got " + enc.changed.length);
+      assert(!fs.existsSync(path.join(vault0b, ".enc-shadow", ".git")), "no shadow repo yet (simulated crash point)");
+      // Sync lại: phải thành công và remote phải là ciphertext, không phải plaintext.
+      const r = await gs0b.sync(walkVaultFiles(vault0b), true);
+      assert(r.success, "retry sync after a failed first sync must succeed: " + r.error);
+      const blob = gitIn(base, ["--git-dir", "remote4.git", "show", "main:notes/z.md"], "buffer") as Buffer;
+      assert(blob.slice(0, 6).toString("utf8") === "GSENC1", "remote4 blob must be ciphertext after retry, got: " + JSON.stringify(blob.slice(0, 20).toString("utf8")));
+      assert(readVaultFile(vault0b, "notes/z.md") === "# Ghi chú Z\nNội dung gốc.\n", "vault plaintext must be untouched");
+    });
   } finally {
     await server.close();
     fs.rmSync(base, { recursive: true, force: true });

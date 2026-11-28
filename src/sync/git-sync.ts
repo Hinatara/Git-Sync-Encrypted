@@ -545,9 +545,22 @@ export class GitSync {
     if (!this.encryptedMode) return;
     if (await this.isInitialized()) return;
     await this.ensureWorkingDir();
+    // Clear any half-mirrored shadow files (e.g. ciphertext left by a
+    // failed first sync) so the clone checkout does not refuse to overwrite
+    // them. .enc meta files are kept; the vault plaintext is the source of
+    // truth and the mirror re-encrypts it below.
+    for (const p of await this.listShadowFiles()) {
+      if (isEncMetaPath(p)) continue;
+      await this.shadowFs().unlink(p);
+    }
     // Clone first (no-op-ish when the remote is empty). The checkout lands
     // remote plaintext in the shadow tree; the mirror overwrites it below.
     await this.clone();
+    // The shadow tree was just rebuilt from the remote checkout, so any
+    // state recorded by an earlier (failed) attempt refers to blobs that no
+    // longer exist on disk — drop it, or the mirror would skip files as
+    // "unchanged" and leave checkout plaintext in place of ciphertext.
+    if (this.encryption) this.encryption.state = {};
     await this.encryptVaultToShadow(vaultFiles, true);
     // Drop shadow files the vault no longer has (except .enc meta files),
     // so no stale plaintext survives into the encrypted snapshot.
