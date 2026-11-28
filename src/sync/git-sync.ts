@@ -524,6 +524,42 @@ export class GitSync {
   }
 
   /**
+   * First encrypted sync on a vault whose git repo (if any) lives at the
+   * vault root — e.g. it was synced by the original plugin before encryption
+   * was turned on. The shadow tree (`.enc-shadow/`) has no repo of its own
+   * yet, so a plain sync() would die inside isomorphic-git reading a
+   * missing HEAD (`Cannot read properties of null (reading 'startsWith')`,
+   * seen on a real phone 2026-11-28).
+   *
+   * Clone the remote into the shadow dir first so the new repo shares
+   * history with it (the push stays fast-forward), then mirror-encrypt the
+   * whole vault over the checked-out plaintext and push the encrypted
+   * snapshot. Safe to retry after a partial failure. No-op when the shadow
+   * repo already exists.
+   *
+   * Note: old commits still hold the earlier plaintext (the repo is
+   * private, so that history is contained, not public). Wiping it needs a
+   * fresh repo — a separate, explicit step, never done here.
+   */
+  async initEncryptedShadow(vaultFiles: string[]): Promise<void> {
+    if (!this.encryptedMode) return;
+    if (await this.isInitialized()) return;
+    await this.ensureWorkingDir();
+    // Clone first (no-op-ish when the remote is empty). The checkout lands
+    // remote plaintext in the shadow tree; the mirror overwrites it below.
+    await this.clone();
+    await this.encryptVaultToShadow(vaultFiles, true);
+    // Drop shadow files the vault no longer has (except .enc meta files),
+    // so no stale plaintext survives into the encrypted snapshot.
+    const vaultSet = new Set(vaultFiles);
+    for (const p of await this.listShadowFiles()) {
+      if (isEncMetaPath(p)) continue;
+      if (!vaultSet.has(p)) await this.shadowFs().unlink(p);
+    }
+    await this.initAndPush(await this.listShadowFiles());
+  }
+
+  /**
    * First-time setup: init locally (if needed), commit everything, push.
    * Safe to call on a partially-initialised repo (retry after failure).
    */
@@ -916,6 +952,20 @@ export class GitSync {
    */
   async sync(changedFiles: string[], fullList = false): Promise<SyncResult> {
     try {
+      // ── 0a. [encrypted] First sync after encryption was turned on: the
+      // shadow repo may not exist yet (see initEncryptedShadow). A manual
+      // sync carries the full vault list, so it can initialise it on the
+      // spot; an auto-sync only has the changed paths, so it must fail with
+      // a clear message instead of the cryptic null.startsWith crash.
+      if (this.encryptedMode && !(await this.isInitialized())) {
+        if (!fullList) {
+          throw new Error(
+            "Encrypted sync is not set up yet (no repo in .enc-shadow). Run a manual Sync Now once."
+          );
+        }
+        await this.initEncryptedShadow(changedFiles);
+      }
+
       // ── 0. Unresolved conflicts from a previous sync ───────────────────────
       const pending = await this.readMergeState();
       if (pending) {

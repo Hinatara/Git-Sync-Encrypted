@@ -375,6 +375,57 @@ async function main(): Promise<void> {
       const uploadsAfter = server.requests.filter((rq) => rq.method === "POST" && rq.path.endsWith("/git-upload-pack")).length;
       assert(uploadsAfter === uploadsBefore, "plaintext no-change sync must add no fetch request");
     });
+    await test("(i) HỒI QUY 28/11: bật mã hóa trên vault đã có repo plaintext ở gốc (như bản gốc) -> sync đầu tiên phải thành công", async () => {
+      // Trạng thái y hệt điện thoại của Lê tối 28/11: vault đã được bản gốc
+      // đồng bộ (repo .git ở gốc vault, remote toàn plaintext), rồi bật mã
+      // hóa lên. Trước bản sửa, sync đầu tiên chết với:
+      // "Cannot read properties of null (reading 'startsWith')" vì
+      // .enc-shadow/.git chưa từng được init — isomorphic-git đọc HEAD -> null.
+      const vault0 = path.join(base, "vault0");
+      fs.mkdirSync(vault0, { recursive: true });
+      gitIn(base, ["init", "--bare", "-b", "main", "remote3.git"]);
+      writeVaultFile(vault0, "notes/x.md", "# Ghi chú X\nVault đã có sẵn từ trước.\n");
+      writeVaultFile(vault0, "notes/y.md", "# Ghi chú Y\nCũng đã có sẵn.\n");
+      const gsPlain = new GitSync(
+        new NodeDataAdapter(vault0) as never,
+        vault0,
+        "dummy-token",
+        "dummy-user",
+        "dummy-repo",
+        { remoteUrl: `${server.url}/remote3.git` }
+      );
+      await gsPlain.initAndPush(["notes/x.md", "notes/y.md"]);
+      assert(fs.existsSync(path.join(vault0, ".git")), "vault 0 must have a root .git from the plaintext run");
+      const plainBlob = gitIn(base, ["--git-dir", "remote3.git", "show", "main:notes/x.md"], "utf8") as string;
+      assert(plainBlob.startsWith("# Ghi chú X"), "remote3 must hold plaintext before encryption");
+
+      // Bật mã hóa (y hệt setupEncryption trên điện thoại): envelope trước, rồi sync.
+      const setup0 = await setupFirstDevice("Máy 0");
+      const ctx0 = new TestCtx(setup0.identity.deviceId, setup0.identity.devicePrivateKeyJwk);
+      ctx0.dek = setup0.dek;
+      ctx0.wrappedDEK = setup0.wrappedDEK;
+      const gs0 = new GitSync(
+        new NodeDataAdapter(vault0) as never,
+        vault0,
+        "dummy-token",
+        "dummy-user",
+        "dummy-repo",
+        { remoteUrl: `${server.url}/remote3.git`, encryption: ctx0.context() }
+      );
+      await gs0.saveDeviceEnvelope(envelopeForIdentity(setup0.identity, setup0.wrappedDEK));
+      // Đây chính là cú sync đầu tiên chết trên điện thoại.
+      const r = await gs0.sync(walkVaultFiles(vault0), true);
+      assert(r.success, "first encrypted sync on a pre-existing plaintext vault must succeed: " + r.error);
+      const blob = gitIn(base, ["--git-dir", "remote3.git", "show", "main:notes/x.md"], "buffer") as Buffer;
+      assert(blob.slice(0, 6).toString("utf8") === "GSENC1", "remote3 blob must be ciphertext after the encrypted sync");
+      assert(readVaultFile(vault0, "notes/x.md") === "# Ghi chú X\nVault đã có sẵn từ trước.\n", "vault plaintext must be untouched");
+      // Sync lần 2 (chỉ sửa 1 file) cũng phải chạy bình thường.
+      writeVaultFile(vault0, "notes/y.md", "# Ghi chú Y\nĐã sửa sau khi bật mã hóa.\n");
+      const r2 = await gs0.sync(["notes/y.md"]);
+      assert(r2.success, "second sync must succeed: " + r2.error);
+      const blob2 = gitIn(base, ["--git-dir", "remote3.git", "show", "main:notes/y.md"], "buffer") as Buffer;
+      assert(blob2.slice(0, 6).toString("utf8") === "GSENC1", "edited file must also be ciphertext on the remote");
+    });
   } finally {
     await server.close();
     fs.rmSync(base, { recursive: true, force: true });

@@ -116,13 +116,13 @@ Never synced by default: `.obsidian/workspace`, `.obsidian/workspace.json`, `.ob
 
 ---
 
-## v1.0.0 status
+## v1.0.2 status
 
-- TypeScript: 0 errors. Build: `main.js` 277.9 KB.
+- TypeScript: 0 errors. Build: `main.js` ~278 KB.
 - Crypto tests: **11/11 pass** (encrypt→decrypt round-trip, 1-byte tampering refused, wrong path refused, fresh nonce every time, DEK wrap/unwrap with passphrase and device keys, recovery key round-trip).
-- End-to-end sync tests on a test vault + local git remote: **8/8 pass** (device 1 encrypts → pushes; device 2 approves → decrypts to a match; editing one file decrypts only that file; equal HEADs mean 0 fetch requests; revoke + key rotation blocks the old device; recovery with the recovery key; unlock with passphrase; unencrypted mode still behaves like the original).
-- **Not yet tested inside real Obsidian** (real DataAdapter, WebCrypto on Android WebView, real UI) and no real-vault migration test yet. Try it on a test vault first, back up the plaintext, then apply it to your main vault.
-- **Own OAuth App**: the v1.0.0 release is built with this project's own GitHub OAuth App (Device Flow). To build from source with your own app, see [Build from source](#build-from-source).
+- End-to-end sync tests on a test vault + local git remote: **9/9 pass** (device 1 encrypts → pushes; device 2 approves → decrypts to a match; editing one file decrypts only that file; equal HEADs mean 0 fetch requests; revoke + key rotation blocks the old device; recovery with the recovery key; unlock with passphrase; unencrypted mode still behaves like the original; **regression 28/11: enabling encryption on a vault that already has a plaintext repo at its root — first encrypted sync succeeds and the remote ends up GSENC1**).
+- **Tested inside real Obsidian on Android 28/11**: installs, connects to GitHub, encryption turns on — but the first encrypted sync failed with `Cannot read properties of null (reading 'startsWith')` because `.enc-shadow/.git` was never initialised (fixed in 1.0.2: the first sync now clones the remote into the shadow tree, encrypts the whole vault over it and pushes). No real-vault migration test yet. Try it on a test vault first, back up the plaintext, then apply it to your main vault. Do **not** enable the original Git Sync and this fork on the same vault at the same time — they share one remote and will fight over it.
+- **Own OAuth App**: the releases are built with this project's own GitHub OAuth App (Device Flow). To build from source with your own app, see [Build from source](#build-from-source).
 
 ## Troubleshooting
 

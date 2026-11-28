@@ -1,7 +1,7 @@
 {
   "id": "git-sync-encrypted",
   "name": "Git Sync Encrypted",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minAppVersion": "1.0.1",
   "description": "Fork of Git Sync (livan116/github-valut-sync, MIT) with end-to-end encryption: AES-256-GCM, per-device keys, smart incremental sync. Sync your vault across all devices using your own GitHub account.",
   "author": "Git Sync Encrypted contributors (fork of Livan Kumar's Git Sync)",
